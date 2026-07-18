@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>AutoClips — turn any video into attention-grabbing clips</title>
+<meta name="description" content="Drop in a video and it finds the most exciting moments and cuts them into share-ready clips — vertical reframe, hook captions, all in your browser." />
+<meta name="theme-color" content="#0f1115" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<link rel="icon" href="icon-192.png" sizes="192x192" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="AutoClips" />
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel-2:#1e222b; --line:#2a2f3a;
+    --ink:#f3f5f8; --muted:#9aa3b2; --brand:#ff4d6d; --brand-ink:#2a0009;
+    --ok:#3ecf8e; --warn:#ffb020; --danger:#ff5d5d; --accent:#7aa2ff;
+    --radius:18px; --shadow:0 12px 40px rgba(0,0,0,.45);
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+  body{min-height:100vh;padding:24px 16px 72px}
+  .wrap{max-width:760px;margin:0 auto}
+
+  header.app{display:flex;align-items:center;gap:12px;margin:6px 2px 20px}
+  .logo{width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,#ff4d6d,#ff9d4d);color:#fff;
+    display:grid;place-items:center;font-weight:900;font-size:24px;box-shadow:var(--shadow)}
+  .brand h1{font-size:21px;margin:0;letter-spacing:.2px}
+  .brand p{margin:2px 0 0;color:var(--muted);font-size:13px}
+  .altlink{margin-left:auto;background:var(--panel-2);border:1px solid var(--line);color:var(--muted);
+    border-radius:12px;padding:9px 12px;font-size:13px;cursor:pointer;text-decoration:none}
+  .altlink:hover{color:var(--ink)}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:18px}
+  .pad{padding:18px}
+  h2.sec-t{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+
+  /* ---- source ---- */
+  .urlrow{display:flex;gap:8px}
+  .urlrow input{flex:1;min-width:0;background:var(--panel-2);border:1px solid var(--line);color:var(--ink);
+    border-radius:12px;padding:13px 14px;font:inherit;font-size:15px}
+  .urlrow input:focus{outline:none;border-color:var(--accent)}
+  .urlrow button{background:var(--accent);color:#08122e;border:none;border-radius:12px;padding:0 18px;font-weight:800;cursor:pointer;font-size:14px}
+  .orsep{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:14px 2px;text-transform:uppercase;letter-spacing:.08em}
+  .orsep::before,.orsep::after{content:"";flex:1;height:1px;background:var(--line)}
+  .dropzone{border:2px dashed var(--line);border-radius:var(--radius);background:var(--panel-2);
+    padding:30px 18px;display:grid;place-items:center;text-align:center;cursor:pointer}
+  .dropzone.drag{border-color:var(--accent);background:#1a2030}
+  .dz-big{font-size:38px;line-height:1;margin-bottom:8px}
+  .dz-inner{color:var(--muted)}
+  .dz-inner b{color:var(--ink)}
+  .samplebtn{background:none;border:none;color:var(--accent);cursor:pointer;font-size:13.5px;margin-top:12px}
+
+  .banner{display:none;margin-top:14px;padding:12px 14px;border-radius:12px;font-size:13.5px;line-height:1.5;border:1px solid var(--line)}
+  .banner.show{display:block}
+  .banner.info{background:rgba(122,162,255,.10);border-color:rgba(122,162,255,.35)}
+  .banner.warn{background:rgba(255,176,32,.10);border-color:rgba(255,176,32,.35)}
+  .banner.err{background:rgba(255,93,93,.10);border-color:rgba(255,93,93,.35)}
+  .banner b{color:var(--ink)}
+  .banner a{color:var(--accent)}
+
+  /* ---- options ---- */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:520px){.grid2{grid-template-columns:1fr}}
+  .field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+  .seg{display:flex;gap:6px;background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:4px}
+  .seg button{flex:1;background:none;border:none;color:var(--muted);padding:9px 6px;border-radius:9px;cursor:pointer;font:inherit;font-size:13px;white-space:nowrap}
+  .seg button.on{background:var(--brand);color:#fff;font-weight:700}
+  input[type=range]{width:100%;accent-color:var(--brand)}
+  .rangeval{color:var(--ink);font-weight:700}
+  .toggle{display:flex;align-items:center;gap:9px;font-size:14px;color:var(--ink);cursor:pointer;margin-top:2px}
+  .toggle input{width:18px;height:18px;accent-color:var(--brand)}
+
+  button.primary{background:var(--brand);color:#fff;border:none;border-radius:12px;
+    padding:15px 20px;font-size:15px;font-weight:800;cursor:pointer;width:100%}
+  button.primary:disabled{opacity:.45;cursor:not-allowed}
+  button.ghost{background:var(--panel-2);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:12px 16px;font-size:14px;font-weight:700;cursor:pointer}
+  button.ghost:disabled{opacity:.45;cursor:not-allowed}
+  .hint{color:var(--muted);font-size:12px;margin-top:10px;line-height:1.5}
+
+  /* ---- progress ---- */
+  .prog{display:none;margin-top:16px}
+  .prog.show{display:block}
+  .bar{height:9px;background:var(--panel-2);border:1px solid var(--line);border-radius:999px;overflow:hidden}
+  .bar > i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff4d6d,#ff9d4d);transition:width .2s}
+  .prog .lbl{font-size:13px;color:var(--muted);margin-top:8px}
+
+  /* ---- clips list ---- */
+  #clips{display:none}
+  .clip{display:flex;gap:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel-2);margin-bottom:12px;align-items:flex-start}
+  .clip .thumb{width:96px;height:130px;flex:0 0 auto;border-radius:10px;object-fit:cover;background:#000;cursor:pointer}
+  .clip.wide .thumb{width:150px;height:84px}
+  .clip .meta{flex:1;min-width:0}
+  .clip .rank{display:inline-block;font-size:11px;font-weight:800;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-bottom:6px}
+  .clip .time{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .clip .score{height:6px;background:#0c0e13;border-radius:999px;overflow:hidden;margin:8px 0 10px;max-width:200px}
+  .clip .score > i{display:block;height:100%;background:linear-gradient(90deg,#3ecf8e,#ffd23f,#ff4d6d)}
+  .capinput{width:100%;background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:9px 10px;font:inherit;font-size:13px;margin-top:2px}
+  .clip .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+  .clip .row button{background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:8px 12px;font-size:13px;cursor:pointer}
+  .clip .row a.dl{background:var(--ok);color:#04231a;border:none;border-radius:9px;padding:8px 13px;font-size:13px;font-weight:800;text-decoration:none}
+  .clip .inc{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin-left:auto}
+  .clip .inc input{width:17px;height:17px;accent-color:var(--brand)}
+
+  .exportbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px}
+  .exportbar .primary{width:auto;flex:1;min-width:200px}
+
+  /* ---- youtube planner ---- */
+  #ytmode{display:none}
+  .ytwrap{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}
+  .ytwrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .planrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .planrow button{flex:1;min-width:130px}
+  .marks{font-size:13px;color:var(--muted);margin-top:10px;font-variant-numeric:tabular-nums}
+  .planlist{margin-top:12px}
+  .planitem{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--panel-2);margin-bottom:8px;font-size:13.5px}
+  .planitem .t{font-variant-numeric:tabular-nums;color:var(--ink)}
+  .planitem a{color:var(--accent);margin-left:auto}
+  .planitem button{background:none;border:none;color:var(--danger);cursor:pointer;font-size:16px}
+
+  video.hidden-analysis{position:fixed;left:-9999px;top:0;width:2px;height:2px}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;place-items:center;z-index:50;padding:20px}
+  .modal.show{display:grid}
+  .modal video{max-width:100%;max-height:80vh;border-radius:12px;background:#000}
+  .modal .close{position:absolute;top:16px;right:18px;background:rgba(255,255,255,.12);border:none;color:#fff;font-size:22px;width:40px;height:40px;border-radius:50%;cursor:pointer}
+
+  .foot{color:var(--muted);font-size:11.5px;line-height:1.5;margin:8px 2px 0;text-align:center}
+  .foot a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="app">
+    <div class="logo">✂︎</div>
+    <div class="brand">
+      <h1>AutoClips</h1>
+      <p>Any video in → the best moments out, ready to post.</p>
+    </div>
+  </header>
+
+  <!-- SOURCE -->
+  <div class="card"><div class="pad">
+    <h2 class="sec-t">1 · Add a video</h2>
+    <div class="urlrow">
+      <input id="url" type="url" inputmode="url" placeholder="Paste a video link (YouTube, Twitch, or a direct .mp4/.webm URL)" />
+      <button id="loadUrl">Load</button>
+    </div>
+    <div class="orsep">or</div>
+    <div class="dropzone" id="drop">
+      <div>
+        <div class="dz-big">🎬</div>
+        <div class="dz-inner"><b>Drop a video file here</b> or tap to choose<br><span style="font-size:12px">MP4, WebM, MOV — stays on your device</span></div>
+        <button class="samplebtn" id="sampleBtn" type="button">▶ Try a sample clip</button>
+      </div>
+    </div>
+    <input id="file" type="file" accept="video/*" style="display:none" />
+    <div class="banner" id="banner"></div>
+  </div></div>
+
+  <!-- OPTIONS (file/direct mode) -->
+  <div class="card" id="opts" style="display:none"><div class="pad">
+    <h2 class="sec-t">2 · How you want the clips</h2>
+    <div class="grid2">
+      <div class="field">
+        <label>Clip length: <span class="rangeval" id="lenVal">25s</span></label>
+        <input type="range" id="len" min="6" max="60" step="1" value="25" />
+      </div>
+      <div class="field">
+        <label>How many clips: <span class="rangeval" id="numVal">5</span></label>
+        <input type="range" id="num" min="1" max="12" step="1" value="5" />
+      </div>
+    </div>
+    <div class="field" style="margin-top:14px">
+      <label>Shape</label>
+      <div class="seg" id="shapeSeg">
+        <button data-v="vertical" class="on">Vertical 9:16</button>
+        <button data-v="square">Square 1:1</button>
+        <button data-v="original">Original</button>
+      </div>
+    </div>
+    <div style="margin-top:16px;display:flex;flex-direction:column;gap:12px">
+      <label class="toggle"><input type="checkbox" id="capOn" checked> Add a bold hook caption to each clip</label>
+      <label class="toggle"><input type="checkbox" id="fastOn"> Fast trim (no re-encode — quickest, ignores shape &amp; captions)</label>
+    </div>
+    <div style="margin-top:18px"><button class="primary" id="analyze">✨ Find the best moments</button></div>
+    <div class="prog" id="anProg"><div class="bar"><i id="anBar"></i></div><div class="lbl" id="anLbl">Analyzing…</div></div>
+    <div class="hint" id="optHint"></div>
+  </div></div>
+
+  <!-- CLIPS -->
+  <div class="card" id="clips"><div class="pad">
+    <h2 class="sec-t">3 · Your clips</h2>
+    <div id="clipList"></div>
+    <div class="exportbar">
+      <button class="primary" id="exportAll">⬇ Make &amp; download selected clips</button>
+      <button class="ghost" id="reanalyze">↺ Redo</button>
+    </div>
+    <div class="prog" id="exProg"><div class="bar"><i id="exBar"></i></div><div class="lbl" id="exLbl"></div></div>
+    <div class="hint">Clips render one at a time in your browser. Longer / vertical clips with captions take more time — a download button appears on each as it finishes.</div>
+  </div></div>
+
+  <!-- YOUTUBE / TWITCH PLANNER -->
+  <div class="card" id="ytmode"><div class="pad">
+    <h2 class="sec-t">Clip planner</h2>
+    <div class="banner info show" style="margin-top:0">
+      <b>Heads up:</b> YouTube &amp; Twitch don't allow their video to be downloaded or cut inside a browser, so AutoClips can't render files from these links. What you <i>can</i> do here: watch, mark in/out points, and get share-ready timestamp links. To auto-generate real clip files, download the source as an MP4 first, then drop that file in above.
+    </div>
+    <div class="ytwrap" id="ytwrap"></div>
+    <div class="planrow">
+      <button class="ghost" id="markIn">⏱ Mark start</button>
+      <button class="ghost" id="markOut">⏱ Mark end</button>
+      <button class="primary" id="addPlan" style="width:auto;flex:1;min-width:130px">＋ Save clip</button>
+    </div>
+    <div class="marks" id="marks">Start: — · End: —</div>
+    <div class="planlist" id="planlist"></div>
+    <div class="hint">Timestamp links open the video at the clip's start. On YouTube you can also use its own Clip button to share a segment.</div>
+  </div></div>
+
+  <p class="foot">Everything runs in your browser. Nothing is uploaded to any server. · <a href="privacy.html">Privacy</a></p>
+</div>
+
+<div class="modal" id="modal"><button class="close" id="modalClose">×</button><video id="modalVid" controls playsinline></video></div>
+<video id="av" class="hidden-analysis" muted playsinline crossorigin="anonymous"></video>
+
+<script>
+/* ================= AutoClips — client-side highlight clipper ================= */
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+function fmt(t){ t=Math.max(0,t|0); const h=(t/3600)|0,m=((t%3600)/60)|0,s=t%60;
+  return (h?h+':':'')+String(m).padStart(h?2:1,'0')+':'+String(s).padStart(2,'0'); }
+
+const state = {
+  source:null,        // {kind:'file'|'direct', file, url, name}
+  duration:0, vw:0, vh:0,
+  shape:'vertical',
+  segments:[],        // chosen clips
+  score:null, tAxis:null,
+  ffmpeg:null,
+};
+
+/* ---------- source detection ---------- */
+function detectUrl(u){
+  try{ u=u.trim(); const url=new URL(u); const h=url.hostname.replace(/^www\./,'');
+    if(/(^|\.)youtube\.com$/.test(h)||h==='youtu.be'||h==='m.youtube.com') return {platform:'youtube', id:ytId(url,h)};
+    if(/(^|\.)twitch\.tv$/.test(h)) return {platform:'twitch', url};
+    if(/\.(mp4|webm|ogg|mov|m4v)(\?|$)/i.test(url.pathname)) return {platform:'direct', href:u};
+    return {platform:'maybe-direct', href:u};
+  }catch(e){ return {platform:'invalid'}; }
+}
+function ytId(url,h){
+  if(h==='youtu.be') return url.pathname.slice(1);
+  if(url.searchParams.get('v')) return url.searchParams.get('v');
+  const m=url.pathname.match(/\/(shorts|embed|live)\/([^/?]+)/); return m?m[2]:'';
+}
+
+function showBanner(kind,html){ const b=$('banner'); b.className='banner show '+kind; b.innerHTML=html; }
+function hideBanner(){ $('banner').className='banner'; }
+
+/* ---------- loading a processable video (file or direct URL) ---------- */
+function resetForNewSource(){
+  $('opts').style.display='none'; $('clips').style.display='none'; $('ytmode').style.display='none';
+  $('clipList').innerHTML=''; state.segments=[]; state.score=null;
+}
+async function useVideo(source){
+  resetForNewSource();
+  state.source=source;
+  const av=$('av');
+  av.src = source.kind==='file' ? URL.createObjectURL(source.file) : source.url;
+  showBanner('info','Loading video…');
+  await new Promise((res,rej)=>{
+    av.onloadedmetadata=res;
+    av.onerror=()=>rej(new Error('load-fail'));
+    setTimeout(()=>rej(new Error('timeout')),20000);
+  }).then(()=>{
+    state.duration=av.duration||0; state.vw=av.videoWidth; state.vh=av.videoHeight;
+    if(!isFinite(state.duration)||state.duration<1){ throw new Error('bad-duration'); }
+    hideBanner();
+    $('opts').style.display='block'; $('opts').scrollIntoView({behavior:'smooth',block:'nearest'});
+    const orient = state.vw>=state.vh ? 'landscape':'portrait';
+    $('optHint').innerHTML = `Loaded <b style="color:var(--ink)">${source.name||'video'}</b> · ${fmt(state.duration)} · ${state.vw}×${state.vh} (${orient}).`;
+    syncLenMax();
+  }).catch(err=>{
+    if(source.kind==='direct'){
+      showBanner('err','<b>Couldn\'t load that URL.</b> A link works only if it points straight at a video file (ending in .mp4/.webm) <i>and</i> the host allows cross-origin access (CORS). Most page links and CDN links don\'t. Try downloading the file and dropping it in instead.');
+    }else{
+      showBanner('err','<b>Couldn\'t read that file.</b> Try a standard MP4, WebM, or MOV.');
+    }
+  });
+}
+function syncLenMax(){
+  const max=Math.max(6, Math.min(60, Math.floor(state.duration)));
+  $('len').max=max; if(+$('len').value>max){ $('len').value=max; $('lenVal').textContent=max+'s'; }
+}
+
+/* ---------- YouTube / Twitch planner ---------- */
+let ytPlayer=null, ytIn=null, ytOut=null, ytPlan=[], ytVideoId='', ytApiReady=null;
+function loadYT(id){
+  resetForNewSource(); ytVideoId=id; ytIn=ytOut=null; ytPlan=[]; renderPlan();
+  $('ytmode').style.display='block'; $('marks').textContent='Start: — · End: —';
+  $('ytmode').scrollIntoView({behavior:'smooth',block:'nearest'});
+  ytApiReady = ytApiReady || new Promise(res=>{
+    if(window.YT&&window.YT.Player) return res();
+    window.onYouTubeIframeAPIReady=res;
+    const s=document.createElement('script'); s.src='https://www.youtube.com/iframe_api'; document.head.appendChild(s);
+  });
+  ytApiReady.then(()=>{
+    $('ytwrap').innerHTML='<div id="ytplayer"></div>';
+    ytPlayer=new YT.Player('ytplayer',{videoId:id,playerVars:{playsinline:1,rel:0},
+      events:{onReady:()=>{}}});
+  });
+}
+function loadTwitch(url){
+  resetForNewSource();
+  $('ytmode').style.display='block'; $('ytmode').scrollIntoView({behavior:'smooth',block:'nearest'});
+  const parent=location.hostname||'localhost';
+  let embed='https://player.twitch.tv/?parent='+parent+'&';
+  const m1=url.pathname.match(/\/videos\/(\d+)/); const chan=url.pathname.match(/^\/([^/]+)\/?$/);
+  const clip=url.pathname.match(/\/clip\/([^/?]+)/)||(/clips\.twitch\.tv/.test(url.hostname)?[null,url.pathname.slice(1)]:null);
+  if(m1) embed+='video=v'+m1[1];
+  else if(clip) embed='https://clips.twitch.tv/embed?clip='+clip[1]+'&parent='+parent;
+  else if(chan) embed+='channel='+chan[1];
+  else embed+='channel=twitch';
+  $('ytwrap').innerHTML='<iframe src="'+embed+'" allowfullscreen></iframe>';
+  // Twitch cross-domain time API isn't exposed here; disable in/out marking gracefully.
+  ['markIn','markOut','addPlan'].forEach(x=>$(x).disabled=true);
+  $('marks').textContent='Playback only — Twitch doesn\'t expose clip times to embeds. Use Twitch\'s own Clip button, or download the VOD as a file to auto-clip it here.';
+}
+function renderPlan(){
+  const el=$('planlist'); el.innerHTML='';
+  ytPlan.forEach((p,i)=>{
+    const link='https://youtu.be/'+ytVideoId+'?t='+Math.floor(p.in);
+    const d=document.createElement('div'); d.className='planitem';
+    d.innerHTML=`<span class="t">Clip ${i+1}: ${fmt(p.in)} → ${fmt(p.out)} · ${Math.round(p.out-p.in)}s</span>
+      <a href="${link}" target="_blank" rel="noopener">open ↗</a>
+      <button title="remove" data-i="${i}">×</button>`;
+    d.querySelector('button').onclick=()=>{ ytPlan.splice(i,1); renderPlan(); };
+    el.appendChild(d);
+  });
+}
+
+/* ---------- analysis: loudness + motion ---------- */
+async function analyze(){
+  $('analyze').disabled=true; $('anProg').classList.add('show'); setAn(2,'Reading audio…');
+  const clipLen=+$('len').value, want=+$('num').value;
+  let loud=null, motion=null;
+  try{ loud = await audioEnvelope(); }catch(e){ /* fall back silently */ }
+  setAn(55,'Scanning for motion & scene changes…');
+  try{ motion = await motionCurve(); }catch(e){}
+  setAn(88,'Ranking the best moments…');
+
+  const N = 600; // score resolution buckets across the whole video
+  const dur = state.duration;
+  const score = new Float32Array(N);
+  const sample=(curve,frac)=>{ if(!curve||!curve.length) return 0; const idx=clamp(Math.floor(frac*curve.length),0,curve.length-1); return curve[idx]; };
+  for(let i=0;i<N;i++){ const f=i/(N-1); score[i]=0.62*sample(loud,f)+0.38*sample(motion,f); }
+  // reward sharp rises (onsets grab attention)
+  const onset=new Float32Array(N);
+  for(let i=1;i<N;i++) onset[i]=Math.max(0,score[i]-score[i-1]);
+  norm(onset);
+  for(let i=0;i<N;i++) score[i]=score[i]*0.8+onset[i]*0.35;
+  norm(score);
+  state.score=score;
+
+  const segs = pickSegments(score, dur, clipLen, want);
+  state.segments = segs;
+  setAn(100,'Done'); setTimeout(()=>$('anProg').classList.remove('show'),400);
+  renderClips();
+}
+function setAn(p,l){ $('anBar').style.width=p+'%'; $('anLbl').textContent=l; }
+function norm(a){ let mn=Infinity,mx=-Infinity; for(const v of a){ if(v<mn)mn=v; if(v>mx)mx=v; } const r=mx-mn||1; for(let i=0;i<a.length;i++) a[i]=(a[i]-mn)/r; return a; }
+
+async function audioEnvelope(){
+  const AC = window.AudioContext||window.webkitAudioContext; if(!AC) return null;
+  let buf;
+  if(state.source.kind==='file'){ buf = await state.source.file.arrayBuffer(); }
+  else { const r=await fetch(state.source.url); buf=await r.arrayBuffer(); }
+  const ctx=new AC();
+  const audio = await ctx.decodeAudioData(buf).catch(()=>null);
+  ctx.close();
+  if(!audio) return null;
+  const ch=audio.getChannelData(0);
+  const buckets=400, env=new Float32Array(buckets), per=Math.floor(ch.length/buckets)||1;
+  for(let b=0;b<buckets;b++){
+    let sum=0,c=0; const start=b*per,end=Math.min(ch.length,start+per);
+    for(let i=start;i<end;i+=8){ sum+=ch[i]*ch[i]; c++; }
+    env[b]=Math.sqrt(sum/(c||1));
+  }
+  // perceptual-ish compression
+  for(let i=0;i<buckets;i++) env[i]=Math.pow(env[i],0.6);
+  return norm(env);
+}
+
+async function motionCurve(){
+  const av=$('av'); const dur=state.duration;
+  const buckets=Math.min(240, Math.max(40, Math.floor(dur/1.2)));
+  const cv=document.createElement('canvas'), cw=64, chh=36; cv.width=cw; cv.height=chh;
+  const c=cv.getContext('2d',{willReadFrequently:true});
+  const out=new Float32Array(buckets); let prev=null;
+  av.pause();
+  for(let i=0;i<buckets;i++){
+    const t = (i+0.5)/buckets*dur;
+    await seek(av,t);
+    try{ c.drawImage(av,0,0,cw,chh); }catch(e){ return null; } // tainted / not decodable
+    const d=c.getImageData(0,0,cw,chh).data;
+    if(prev){ let diff=0; for(let k=0;k<d.length;k+=4){ diff+=Math.abs(d[k]-prev[k])+Math.abs(d[k+1]-prev[k+1])+Math.abs(d[k+2]-prev[k+2]); }
+      out[i]=diff/(d.length/4*3*255); } else out[i]=0;
+    prev=d.slice(0);
+    setAn(55+Math.floor(i/buckets*30),'Scanning frames… '+Math.round((i+1)/buckets*100)+'%');
+  }
+  if(out.length>1) out[0]=out[1];
+  return norm(out);
+}
+function seek(v,t){ return new Promise((res)=>{ const done=()=>{ v.removeEventListener('seeked',done); res(); };
+  v.addEventListener('seeked',done); try{ v.currentTime=Math.min(t,(v.duration||t)-0.05); }catch(e){ res(); }
+  setTimeout(res,1500); }); }
+
+function pickSegments(score,dur,clipLen,want){
+  const N=score.length, perBucket=dur/N, win=Math.max(1,Math.round(clipLen/perBucket));
+  // windowed sum
+  const ws=new Float32Array(N); let run=0;
+  for(let i=0;i<N;i++){ run+=score[i]; if(i>=win) run-=score[i-win]; if(i>=win-1) ws[i-win+1]=run; }
+  const cand=[]; for(let i=0;i+win<=N;i++) cand.push({i,v:ws[i]});
+  cand.sort((a,b)=>b.v-a.v);
+  const chosen=[], minGap=win*0.9;
+  for(const c of cand){ if(chosen.length>=want) break;
+    if(chosen.every(k=>Math.abs(k.i-c.i)>=minGap)){ chosen.push(c); } }
+  chosen.sort((a,b)=>a.i-b.i);
+  return chosen.map((c,idx)=>{
+    let start=clamp(c.i*perBucket - clipLen*0.12, 0, Math.max(0,dur-clipLen));
+    const end=Math.min(dur, start+clipLen);
+    return { start, end, score:ws[c.i]/win, rank:0, caption:'', include:true };
+  }).map(s=>s);
+}
+
+/* ---------- render clips ---------- */
+const HOOKS=['Wait for it…','You won\'t believe this','The part everyone missed','This got wild 😮','Watch till the end','Peak moment 🔥','How did that happen?','Turn the sound on 🔊'];
+async function renderClips(){
+  // rank by score
+  const s=[...state.segments].sort((a,b)=>b.score-a.score);
+  s.forEach((seg,i)=>{ seg.rank=i+1; if(!seg.caption) seg.caption = i===0?'#1 moment 🔥':HOOKS[i%HOOKS.length]; });
+  state.segments.sort((a,b)=>a.start-b.start);
+  const wide = state.shape==='original' && state.vw>state.vh;
+  const list=$('clipList'); list.innerHTML='';
+  $('clips').style.display='block'; $('clips').scrollIntoView({behavior:'smooth',block:'nearest'});
+  for(const seg of state.segments){
+    const el=document.createElement('div'); el.className='clip'+(wide?' wide':'');
+    el.innerHTML=`
+      <img class="thumb" alt="preview">
+      <div class="meta">
+        <span class="rank">#${seg.rank} · ${Math.round(seg.score*100)}% hot</span>
+        <div class="time">${fmt(seg.start)} → ${fmt(seg.end)} · ${Math.round(seg.end-seg.start)}s</div>
+        <div class="score"><i style="width:${clamp(seg.score*100,6,100)}%"></i></div>
+        <input class="capinput" value="${seg.caption.replace(/"/g,'&quot;')}" placeholder="Hook caption (optional)">
+        <div class="row">
+          <button class="prev">▶ Preview</button>
+          <span class="inc"><input type="checkbox" ${seg.include?'checked':''}> include</span>
+        </div>
+      </div>`;
+    const img=el.querySelector('.thumb'); grabThumb(seg.start+ (seg.end-seg.start)*0.35).then(u=>{ if(u) img.src=u; });
+    el.querySelector('.capinput').oninput=e=>seg.caption=e.target.value;
+    el.querySelector('.inc input').onchange=e=>seg.include=e.target.checked;
+    el.querySelector('.prev').onclick=()=>previewSeg(seg);
+    img.onclick=()=>previewSeg(seg);
+    seg._el=el;
+    list.appendChild(el);
+  }
+}
+async function grabThumb(t){
+  const av=$('av'); await seek(av,t);
+  const w=state.vw,h=state.vh; if(!w) return null;
+  const cv=document.createElement('canvas'); cv.width=160; cv.height=Math.round(160*h/w); const c=cv.getContext('2d');
+  try{ c.drawImage(av,0,0,cv.width,cv.height); return cv.toDataURL('image/jpeg',0.7); }catch(e){ return null; }
+}
+function previewSeg(seg){
+  const m=$('modal'), v=$('modalVid');
+  v.src = state.source.kind==='file'?URL.createObjectURL(state.source.file):state.source.url;
+  m.classList.add('show');
+  v.currentTime=seg.start; v.play();
+  const stop=()=>{ if(v.currentTime>=seg.end){ v.pause(); } };
+  v.ontimeupdate=stop;
+}
+$('modalClose').onclick=()=>{ $('modal').classList.remove('show'); $('modalVid').pause(); };
+$('modal').onclick=e=>{ if(e.target===$('modal')){ $('modalClose').onclick(); } };
+
+/* ---------- caption image ---------- */
+function captionPng(text,W,H){
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const c=cv.getContext('2d');
+  if(!text||!text.trim()) return null;
+  const size=Math.round(W*(W<H?0.075:0.055));
+  c.font=`900 ${size}px ${getComputedStyle(document.body).fontFamily}`;
+  c.textAlign='center'; c.textBaseline='middle';
+  const maxW=W*0.88, words=text.trim().split(/\s+/), lines=[]; let line='';
+  for(const w of words){ const tst=line?line+' '+w:w; if(c.measureText(tst).width>maxW&&line){ lines.push(line); line=w; } else line=tst; }
+  if(line) lines.push(line);
+  const lh=size*1.18, blockH=lh*lines.length;
+  const y0 = W<H ? H*0.80 - blockH/2 : H*0.86 - blockH/2;
+  lines.forEach((ln,i)=>{
+    const y=y0+lh*i+lh/2;
+    c.lineWidth=size*0.22; c.strokeStyle='rgba(0,0,0,.85)'; c.lineJoin='round'; c.strokeText(ln,W/2,y);
+    c.fillStyle='#fff'; c.fillText(ln,W/2,y);
+  });
+  return new Promise(res=>cv.toBlob(b=>res(b),'image/png'));
+}
+
+/* ---------- ffmpeg export ---------- */
+async function loadFFmpeg(){
+  if(state.ffmpeg) return state.ffmpeg;
+  $('exProg').classList.add('show'); setEx(4,'Loading the video engine (first time only)…');
+  const { FFmpeg } = await import('https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js');
+  const util = await import('https://unpkg.com/@ffmpeg/util@0.12.1/dist/esm/index.js');
+  const ff=new FFmpeg();
+  ff.on('progress',({progress})=>{ if(exState.active) setEx(exState.base+clamp(progress,0,1)*exState.span, exState.msg+' '+Math.round(clamp(progress,0,1)*100)+'%'); });
+  const base='https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm';
+  await ff.load({
+    coreURL: await util.toBlobURL(`${base}/ffmpeg-core.js`,'text/javascript'),
+    wasmURL: await util.toBlobURL(`${base}/ffmpeg-core.wasm`,'application/wasm'),
+  });
+  state.ffmpeg=ff; state._util=util; return ff;
+}
+function setEx(p,l){ $('exBar').style.width=clamp(p,0,100)+'%'; $('exLbl').textContent=l; }
+const exState={active:false,base:0,span:0,msg:''};
+
+function geomFilter(shape){
+  if(shape==='vertical') return 'scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920';
+  if(shape==='square')   return 'scale=1080:1080:force_original_aspect_ratio=increase,crop=1080:1080';
+  return 'scale=trunc(iw/2)*2:trunc(ih/2)*2';
+}
+function outDims(shape){
+  if(shape==='vertical') return [1080,1920];
+  if(shape==='square') return [1080,1080];
+  return [state.vw,state.vh];
+}
+
+async function exportAll(){
+  const chosen=state.segments.filter(s=>s.include);
+  if(!chosen.length){ alert('Pick at least one clip to include.'); return; }
+  $('exportAll').disabled=true; $('reanalyze').disabled=true;
+  const fast=$('fastOn').checked, capOn=$('capOn').checked, shape=state.shape;
+  try{
+    const ff=await loadFFmpeg(); const util=state._util;
+    setEx(12,'Loading your video into the engine…');
+    exState.active=false;
+    const inName='input'+(state.source.name&&state.source.name.match(/\.(webm|mov|mkv|m4v)$/i)?state.source.name.match(/\.\w+$/)[0]:'.mp4');
+    const data = state.source.kind==='file' ? await util.fetchFile(state.source.file) : await util.fetchFile(state.source.url);
+    await ff.writeFile(inName, data);
+
+    let done=0;
+    for(let idx=0; idx<chosen.length; idx++){
+      const seg=chosen[idx];
+      const dur=(seg.end-seg.start).toFixed(2), start=seg.start.toFixed(2);
+      // Fast (stream-copy) keeps the source container; re-encode always outputs mp4.
+      const srcExt = (inName.match(/\.\w+$/)||['.mp4'])[0];
+      const outExt = fast ? srcExt : '.mp4';
+      const outName='clip'+(seg.rank)+outExt;
+      const outType = outExt==='.webm' ? 'video/webm' : 'video/mp4';
+      const share=[String(done+1),'of',String(chosen.length)].join(' ');
+      exState.msg='Rendering clip '+share; exState.base=12+(done/chosen.length)*84; exState.span=84/chosen.length; exState.active=true;
+      let args;
+      if(fast){
+        args=['-ss',start,'-t',dur,'-i',inName,'-c','copy','-movflags','+faststart','-y',outName];
+      } else {
+        const [W,H]=outDims(shape);
+        const capBlob = capOn ? await captionPng(seg.caption,W,H) : null;
+        if(capBlob){
+          await ff.writeFile('cap.png', await util.fetchFile(capBlob));
+          args=['-ss',start,'-t',dur,'-i',inName,'-i','cap.png',
+            '-filter_complex',`[0:v]${geomFilter(shape)},setsar=1[bg];[bg][1:v]overlay=0:0[v]`,
+            '-map','[v]','-map','0:a?','-c:v','libx264','-preset','veryfast','-crf','23','-pix_fmt','yuv420p','-c:a','aac','-b:a','128k','-movflags','+faststart','-y',outName];
+        } else {
+          args=['-ss',start,'-t',dur,'-i',inName,
+            '-vf',geomFilter(shape),'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','veryfast','-crf','23','-pix_fmt','yuv420p','-c:a','aac','-b:a','128k','-movflags','+faststart','-y',outName];
+        }
+      }
+      try{
+        await ff.exec(args);
+        const out=await ff.readFile(outName);
+        const blob=new Blob([out.buffer],{type:outType});
+        attachDownload(seg, blob, 'autoclip-'+seg.rank+'-'+state.shape+outExt);
+        await ff.deleteFile(outName).catch(()=>{});
+      }catch(err){
+        markClipError(seg, fast?'This file can\'t be stream-copied — turn off Fast trim to re-encode it.':'Render failed for this clip.');
+      }
+      exState.active=false; done++;
+    }
+    setEx(100,'All done — grab your clips above.');
+  }catch(err){
+    setEx(100,'Something went wrong loading the engine. Check your connection and retry.');
+    console.error(err);
+  } finally {
+    $('exportAll').disabled=false; $('reanalyze').disabled=false;
+  }
+}
+function attachDownload(seg, blob, name){
+  const row=seg._el.querySelector('.row');
+  row.querySelector('.dl')?.remove(); row.querySelector('.err-note')?.remove();
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.className='dl'; a.href=url; a.download=name;
+  a.textContent='⬇ Download ('+(blob.size/1048576).toFixed(1)+' MB)';
+  row.insertBefore(a,row.firstChild);
+}
+function markClipError(seg,msg){
+  const row=seg._el.querySelector('.row');
+  if(row.querySelector('.err-note')) return;
+  const s=document.createElement('span'); s.className='err-note'; s.style.cssText='color:var(--danger);font-size:12px'; s.textContent=msg; row.appendChild(s);
+}
+
+/* ================= wiring ================= */
+$('len').oninput=e=>$('lenVal').textContent=e.target.value+'s';
+$('num').oninput=e=>$('numVal').textContent=e.target.value;
+$('shapeSeg').onclick=e=>{ const b=e.target.closest('button'); if(!b)return;
+  [...$('shapeSeg').children].forEach(x=>x.classList.toggle('on',x===b)); state.shape=b.dataset.v; };
+$('analyze').onclick=()=>analyze().catch(err=>{ $('anProg').classList.remove('show'); showBanner('err','Analysis failed: '+err.message); }).finally(()=>$('analyze').disabled=false);
+$('reanalyze').onclick=()=>{ $('clips').style.display='none'; $('opts').scrollIntoView({behavior:'smooth'}); };
+$('exportAll').onclick=exportAll;
+
+$('drop').onclick=()=>$('file').click();
+$('file').onchange=e=>{ const f=e.target.files[0]; if(f) useVideo({kind:'file',file:f,name:f.name}); };
+['dragover','dragenter'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.add('drag');}));
+['dragleave','drop'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.remove('drag');}));
+$('drop').addEventListener('drop',e=>{ const f=e.dataTransfer.files[0]; if(f&&f.type.startsWith('video')) useVideo({kind:'file',file:f,name:f.name}); });
+
+function handleUrl(){
+  const u=$('url').value.trim(); if(!u) return;
+  const d=detectUrl(u);
+  hideBanner();
+  if(d.platform==='invalid'){ showBanner('err','That doesn\'t look like a valid link.'); return; }
+  if(d.platform==='youtube'){ if(!d.id){ showBanner('err','Couldn\'t find the YouTube video ID in that link.'); return; } loadYT(d.id); return; }
+  if(d.platform==='twitch'){ loadTwitch(d.url); return; }
+  // direct or maybe-direct
+  showBanner('info', d.platform==='maybe-direct'
+    ? 'Trying to load that as a direct video… (works only if the link points at a raw video file with CORS allowed).'
+    : 'Loading direct video…');
+  useVideo({kind:'direct', url:u, name:u.split('/').pop().split('?')[0]||'video'});
+}
+$('loadUrl').onclick=handleUrl;
+$('url').addEventListener('keydown',e=>{ if(e.key==='Enter') handleUrl(); });
+
+/* sample */
+$('sampleBtn').onclick=()=>{
+  $('url').value='';
+  showBanner('info','Loading a sample video…');
+  useVideo({kind:'direct', url:'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4', name:'BigBuckBunny.mp4'});
+};
+
+/* youtube planner buttons */
+$('markIn').onclick=()=>{ if(ytPlayer){ ytIn=ytPlayer.getCurrentTime(); updMarks(); } };
+$('markOut').onclick=()=>{ if(ytPlayer){ ytOut=ytPlayer.getCurrentTime(); updMarks(); } };
+function updMarks(){ $('marks').textContent='Start: '+(ytIn!=null?fmt(ytIn):'—')+' · End: '+(ytOut!=null?fmt(ytOut):'—'); }
+$('addPlan').onclick=()=>{
+  if(ytIn==null){ alert('Mark a start point first (play to the moment, tap "Mark start").'); return; }
+  let a=ytIn, b=(ytOut!=null&&ytOut>ytIn)?ytOut:ytIn+30;
+  ytPlan.push({in:a,out:b}); ytIn=ytOut=null; updMarks(); renderPlan();
+};
+
+if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{})); }
+</script>
+</body>
+</html>

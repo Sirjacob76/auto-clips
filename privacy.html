@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AutoClips — Privacy</title>
+<meta name="theme-color" content="#0f1115" />
+<style>
+  :root{--bg:#0f1115;--panel:#171a21;--line:#2a2f3a;--ink:#f3f5f8;--muted:#9aa3b2;--accent:#7aa2ff}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.6}
+  .wrap{max-width:680px;margin:0 auto;padding:32px 18px 64px}
+  h1{font-size:24px} h2{font-size:16px;margin-top:28px}
+  p,li{color:var(--ink);font-size:15px} .muted{color:var(--muted)}
+  a{color:var(--accent)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="muted"><a href="./">← Back to AutoClips</a></p>
+  <h1>Privacy</h1>
+  <p>AutoClips runs entirely in your web browser. There is no account, no login, and no server that receives your video.</p>
+
+  <div class="card">
+    <h2 style="margin-top:0">Your videos stay on your device</h2>
+    <p>Files you upload and the clips AutoClips produces are processed locally in your browser using the Web Audio API, the HTML canvas, and an in-browser build of <a href="https://ffmpegwasm.netlify.app/" target="_blank" rel="noopener">FFmpeg (ffmpeg.wasm)</a>. Your video is never uploaded to us or to any third party.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">What does touch the network</h2>
+    <ul>
+      <li><b>The app engine.</b> The first time you render a clip, your browser downloads the ffmpeg.wasm engine from a public CDN (unpkg). No data about your video is sent — it's just fetching a library.</li>
+      <li><b>Direct video URLs.</b> If you paste a link to a video file, your browser fetches that file directly from that host, exactly as if you opened the link yourself.</li>
+      <li><b>YouTube / Twitch links.</b> These load the platform's own embedded player, which runs under the platform's own privacy policy. AutoClips cannot download or read the video from those embeds.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">No tracking</h2>
+    <p>No analytics, no cookies, no advertising, no fingerprinting. AutoClips does not store any personal data.</p>
+  </div>
+
+  <p class="muted" style="margin-top:24px">This is an open-source hobby project provided as-is, with no warranty. You are responsible for having the rights to any video you clip.</p>
+</div>
+</body>
+</html>
